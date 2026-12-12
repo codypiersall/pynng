@@ -2144,3 +2144,33 @@ class TestAioEngineHeader:
             ]
             assert leaked == []
 
+
+class TestWheelPackagingHygiene:
+    """Verify bundled C dependencies do not leak headers or static libraries into wheels."""
+
+    def test_cmake_blocks_dependency_installs_into_wheel(self):
+        import glob
+        import zipfile
+
+        cmake_path = os.path.join(_PROJECT_ROOT, "CMakeLists.txt")
+        with open(cmake_path, encoding="utf-8") as f:
+            cmake_src = f.read()
+
+        assert "set(DISABLE_PACKAGE_CONFIG_AND_INSTALL ON" in cmake_src
+
+        install_pos = cmake_src.index("function(install)")
+        export_pos = cmake_src.index("function(export)")
+        for dep in ("mbedtls", "wolfssl", "nng"):
+            make_avail_pos = cmake_src.index(f"FetchContent_MakeAvailable({dep})")
+            assert install_pos < make_avail_pos
+            assert export_pos < make_avail_pos
+
+        dist_dir = os.path.join(_PROJECT_ROOT, "dist")
+        for whl_path in glob.glob(os.path.join(dist_dir, "*.whl")):
+            with zipfile.ZipFile(whl_path) as zf:
+                leaked = [
+                    name
+                    for name in zf.namelist()
+                    if not name.startswith(("pynng/", "pynng-"))
+                ]
+            assert leaked == [], f"Unexpected non-package files in {whl_path}: {leaked}"

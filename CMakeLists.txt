@@ -166,12 +166,39 @@ else()
   set(_V2_TLS_ENGINE "${PYNNG_TLS_ENGINE}")
 endif()
 
+# ============================================
+# Installation and Export Patching
+# ============================================
+
+# Override install()/export() before FetchContent_MakeAvailable() runs for any
+# bundled dependency (mbedtls, wolfssl, nng) so only pynng Python files and
+# extension modules are installed into the wheel.
+function(install)
+  # Only allow installing our Python extension modules and Python source files
+  if(ARGV0 STREQUAL "TARGETS" AND (ARGV1 STREQUAL "_nng" OR ARGV1 STREQUAL "_nng_v2"))
+    message(STATUS "Installing Python extension module: ${ARGV1}")
+    message(STATUS "  Target destination: ${ARGV3}")
+    message(STATUS "  Will be installed as: ${ARGV1}${PYTHON_MODULE_SUFFIX}")
+    _install(${ARGV})
+  elseif(ARGV0 STREQUAL "DIRECTORY" AND ARGV1 MATCHES ".*pynng/")
+    message(STATUS "Installing Python source files")
+    _install(${ARGV})
+  else()
+    message(STATUS "Skipping install() for dependency: ${ARGV0} ${ARGV1}")
+  endif()
+endfunction()
+
+# Completely disable the export command
+function(export)
+  message(STATUS "Skipping export() for dependency")
+endfunction()
+
 # --- mbedTLS ---
 if(PYNNG_TLS_ENGINE STREQUAL "mbed")
   # Configure mbedTLS build options
   set(ENABLE_PROGRAMS OFF CACHE BOOL "Build mbedTLS programs" FORCE)
   set(ENABLE_TESTING OFF CACHE BOOL "Build mbedTLS tests" FORCE)
-  set(INSTALL_MBEDTLS OFF CACHE BOOL "Install mbedTLS" FORCE)
+  set(DISABLE_PACKAGE_CONFIG_AND_INSTALL ON CACHE BOOL "Disable mbedTLS package config and installation" FORCE)
   set(USE_STATIC_MBEDTLS_LIBRARY ON CACHE BOOL "Use static mbedtls libraries" FORCE)
   set(USE_SHARED_MBEDTLS_LIBRARY OFF CACHE BOOL "Don't use shared mbedtls libraries" FORCE)
   set(LINK_WITH_PTHREAD OFF CACHE BOOL "Don't link mbedtls with pthread" FORCE)
@@ -331,31 +358,6 @@ FetchContent_Declare(
   GIT_TAG ${NNG_REV}
   GIT_SHALLOW TRUE
 )
-
-# ============================================
-# Installation and Export Patching
-# ============================================
-
-# Override the install function to be selective
-function(install)
-  # Only allow installing our Python extension modules and Python source files
-  if(ARGV0 STREQUAL "TARGETS" AND (ARGV1 STREQUAL "_nng" OR ARGV1 STREQUAL "_nng_v2"))
-    message(STATUS "Installing Python extension module: ${ARGV1}")
-    message(STATUS "  Target destination: ${ARGV3}")
-    message(STATUS "  Will be installed as: ${ARGV1}${PYTHON_MODULE_SUFFIX}")
-    _install(${ARGV})
-  elseif(ARGV0 STREQUAL "DIRECTORY" AND ARGV1 MATCHES ".*pynng/")
-    message(STATUS "Installing Python source files")
-    _install(${ARGV})
-  else()
-    message(STATUS "Skipping install() for dependency: ${ARGV0} ${ARGV1}")
-  endif()
-endfunction()
-
-# Completely disable the export command
-function(export)
-  message(STATUS "Skipping export() for NNG")
-endfunction()
 
 # Now use FetchContent_MakeAvailable to configure and build NNG
 FetchContent_MakeAvailable(nng)
