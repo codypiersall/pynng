@@ -35,6 +35,8 @@ Install for development with:
 .. code-block:: bash
 
    uv pip install -e '.[dev]'
+   # Include ,codegen if regenerating _nng_cdef.py or .pyi stubs with headerkit:
+   uv pip install -e '.[dev,codegen]'
 
 Build Options
 -------------
@@ -91,8 +93,9 @@ running ``build_pynng.py`` directly):
   ``nng_tls_config_psk`` from the generated ``cdef``).
 - ``PYNNG_USE_CACHED_CDEF``: Defaults to ``"1"`` so ``build_pynng.py`` uses the
   tracked ``pynng/_nng_cdef.py`` cache without invoking ``libclang``. Set to
-  ``"0"`` (with ``headerkit`` installed) to re-parse headers with ``libclang``
-  and refresh ``pynng/_nng_cdef.py`` and ``_nng.pyi`` / ``_nng_v2.pyi``.
+  ``"0"`` (with the ``codegen`` extra / ``headerkit`` installed) to re-parse
+  headers with ``libclang`` and refresh ``pynng/_nng_cdef.py`` and
+  ``_nng.pyi`` / ``_nng_v2.pyi``.
 
 Testing without pulling dependencies from GitHub
 -------------------------------------------------

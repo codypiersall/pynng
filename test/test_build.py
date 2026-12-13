@@ -703,7 +703,11 @@ class TestPyPyHeaderkitCompat:
         for group_reqs in data["project"]["optional-dependencies"].values():
             all_reqs.extend(group_reqs)
         parsed = {req_str: Requirement(req_str).name for req_str in all_reqs}
-        assert parsed["headerkit>=0.51.0 ; python_version >= '3.11'"] == "headerkit"
+        assert parsed["headerkit~=0.51.0 ; python_version >= '3.11'"] == "headerkit"
+        assert "headerkit" in {
+            Requirement(req_str).name
+            for req_str in data["project"]["optional-dependencies"]["codegen"]
+        }
         assert "headerkit" not in {
             Requirement(req_str).name
             for req_str in data["project"]["optional-dependencies"]["dev"]
