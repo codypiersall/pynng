@@ -697,14 +697,17 @@ class TestPyPyHeaderkitCompat:
         with open(pyproject_path, "rb") as f:
             data = tomllib.load(f)
 
-        all_reqs = (
-            list(data["project"]["dependencies"])
-            + list(data["project"]["optional-dependencies"]["dev"])
-            + list(data["project"]["optional-dependencies"]["docs"])
-            + list(data["build-system"]["requires"])
+        all_reqs = list(data["project"]["dependencies"]) + list(
+            data["build-system"]["requires"]
         )
+        for group_reqs in data["project"]["optional-dependencies"].values():
+            all_reqs.extend(group_reqs)
         parsed = {req_str: Requirement(req_str).name for req_str in all_reqs}
-        assert parsed["headerkit~=0.51.0 ; python_version >= '3.11'"] == "headerkit"
+        assert parsed["headerkit>=0.51.0 ; python_version >= '3.11'"] == "headerkit"
+        assert "headerkit" not in {
+            Requirement(req_str).name
+            for req_str in data["project"]["optional-dependencies"]["dev"]
+        }
         assert "uv" not in data.get("tool", {}) or "sources" not in data["tool"]["uv"]
 
     def test_require_headerkit_raises_runtime_error_when_unavailable(self, monkeypatch):
@@ -2018,7 +2021,7 @@ class TestPyPyHeaderkitCompat:
         with open(pyproject_path, "rb") as f:
             pyproject_data = tomllib.load(f)
         assert pyproject_data["build-system"]["requires"] == [
-            "scikit-build-core>=0.8.0",
+            "scikit-build-core>=0.11.0",
             "cffi",
             "setuptools-scm",
         ]

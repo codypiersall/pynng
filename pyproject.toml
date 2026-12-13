@@ -37,7 +37,7 @@ keywords = [
 readme = "README.md"
 # Pre-built cp310 abi3 wheels and source distributions support Python >= 3.10.
 # CFFI declarations (_nng_cdef.py) and type stubs (_nng.pyi, _nng_v2.pyi) are
-# pre-generated and tracked in git; headerkit is an optional dev dependency for
+# pre-generated and tracked in git; headerkit is an optional codegen dependency for
 # regenerating bindings from nng headers.
 requires-python = ">=3.10"
 
@@ -46,12 +46,12 @@ dev = [
     "mypy>=1.0",
     "pyright>=1.1",
     "pytest>=7.0",
-    "pytest-asyncio>=0.21.0",
+    "pytest-asyncio>=0.24.0",
     "pytest-trio>=0.8.0",
     "trio>=0.22.0",
     "types-cffi>=1.16.0",
-    "headerkit~=0.51.0 ; python_version >= '3.11'",
 ]
+codegen = ["headerkit>=0.51.0 ; python_version >= '3.11'"]
 docs = ["sphinx", "sphinx-rtd-theme", "sphinxcontrib-trio"]
 
 [project.urls]
@@ -62,20 +62,17 @@ Documentation = "https://pynng.readthedocs.io/en/latest/"
 [build-system]
 build-backend = "scikit_build_core.build"
 requires = [
-    "scikit-build-core>=0.8.0",
+    "scikit-build-core>=0.11.0",
     "cffi",
     "setuptools-scm",
 ]
-
-[tool.setuptools]
-packages = ["pynng"]
 
 [tool.scikit-build]
 wheel.packages = ["pynng"]
 wheel.py-api = "cp310"
 cmake.version = ">=3.26"
-cmake.verbose = true
-minimum-version = "0.8.0"
+build.verbose = true
+minimum-version = "0.11"
 build-dir = "./build/{cache_tag}"
 cmake.define = { "CMAKE_POSITION_INDEPENDENT_CODE" = "ON" }
 cmake.build-type = "Release"
@@ -129,6 +126,7 @@ environment = { CMAKE_OSX_ARCHITECTURES = "arm64" }
 [tool.pytest.ini_options]
 addopts = "--capture=no --verbose"
 testpaths = ["test"]
+asyncio_default_fixture_loop_scope = "function"
 markers = [
     "nng_v1: marks tests as v1-only",
     "nng_v2: marks tests as v2-only (deselected when _nng_v2 is not built)",
