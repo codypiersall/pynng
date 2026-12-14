@@ -82,7 +82,7 @@ jobs:
 
             set +e
             set -o pipefail
-            uv pip install --python /tmp/build-venv "scikit-build-core>=0.8.0" cffi setuptools-scm "headerkit~=0.51.0" && \
+            uv pip install --python /tmp/build-venv "scikit-build-core>=0.11.0" cffi setuptools-scm "headerkit~=0.51.0" && \
               PYNNG_USE_CACHED_CDEF=0 uv pip install --python /tmp/build-venv --no-build-isolation -v -e '.[dev]' 2>&1 | tail -50
             build_result=$?
 

@@ -18,7 +18,7 @@ Looking for a place to start?
 - Python 3.10+
 - CMake 3.26+
 - ninja-build
-- Optional: `libclang` (only required when regenerating CFFI declarations or `.pyi` stubs from NNG's C headers with `headerkit` via `PYNNG_USE_CACHED_CDEF=0`; standard builds from source use `pynng/_nng_cdef.py`)
+- Optional: `libclang` and `headerkit` (installed via the `codegen` extra; only required when regenerating CFFI declarations or `.pyi` stubs from NNG's C headers with `PYNNG_USE_CACHED_CDEF=0`; standard builds from source use `pynng/_nng_cdef.py`)
   - Recommended: `python -m headerkit.install_libclang` (works across platforms without root)
   - Or via system packages:
     - Ubuntu/Debian: `sudo apt install ninja-build libclang-dev`
@@ -33,7 +33,7 @@ Looking for a place to start?
 git clone https://github.com/codypiersall/pynng
 cd pynng
 pip install uv                      # if you don't have uv yet
-uv pip install -e '.[dev]'
+uv pip install -e '.[dev]'           # add ,codegen to regenerate cdef/.pyi stubs with headerkit
 pre-commit install
 ```
 
@@ -88,7 +88,7 @@ pip install -e . \
 ```bash
 uv venv --python 3.13t
 source .venv/bin/activate
-uv pip install -e '.[dev]'
+uv pip install -e '.[dev]'           # add ,codegen to regenerate cdef/.pyi stubs with headerkit
 pytest test
 ```
 
