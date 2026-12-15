@@ -4,8 +4,9 @@
 [![PyPI Version](https://img.shields.io/pypi/v/pynng.svg)](https://pypi.org/project/pynng)
 [![smoketest](https://github.com/codypiersall/pynng/actions/workflows/smoketest.yml/badge.svg?branch=master)](https://github.com/codypiersall/pynng/actions/workflows/smoketest.yml)
 [![Build](https://github.com/codypiersall/pynng/actions/workflows/cibuildwheel.yml/badge.svg?branch=master)](https://github.com/codypiersall/pynng/actions/workflows/cibuildwheel.yml)
+[![sanitizers](https://github.com/codypiersall/pynng/actions/workflows/sanitizers.yml/badge.svg?branch=master)](https://github.com/codypiersall/pynng/actions/workflows/sanitizers.yml)
 [![docs](https://img.shields.io/readthedocs/pynng.svg)](https://pynng.readthedocs.io)
-[![Python](https://img.shields.io/pypi/pyversions/pynng.svg)](https://pypi.org/project/pynng)
+[![Python](https://img.shields.io/python/required-version-toml?tomlFilePath=https%3A%2F%2Fraw.githubusercontent.com%2Fcodypiersall%2Fpynng%2Fmaster%2Fpyproject.toml)](https://pypi.org/project/pynng)
 
 Ergonomic bindings for [nanomsg next generation] \(nng), in Python.
 pynng provides a nice interface on top of the full power of nng.  nng, and
