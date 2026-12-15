@@ -29,42 +29,47 @@ async def test_pubsub_fanout_all_subscribers_receive_trio():
     num_messages = 20
     num_subs = 3
 
-    with pynng.Pub0(listen=addr) as pub:
+    with pynng.Pub0(listen=addr, send_buffer_size=128) as pub:
         subs = []
-        for _ in range(num_subs):
-            s = pynng.Sub0(dial=addr, recv_timeout=MEDIUM_TIMEOUT)
-            s.subscribe(b"")
-            subs.append(s)
+        try:
+            for _ in range(num_subs):
+                s = pynng.Sub0(
+                    dial=addr,
+                    topics=b"",
+                    recv_timeout=MEDIUM_TIMEOUT,
+                    recv_buffer_size=128,
+                )
+                subs.append(s)
 
-        # Wait for all pipes to connect
-        wait_pipe_len(pub, num_subs)
-        for s in subs:
-            wait_pipe_len(s, 1)
+            # Wait for all pipes to connect
+            wait_pipe_len(pub, num_subs)
+            for s in subs:
+                wait_pipe_len(s, 1)
 
-        received = [[] for _ in range(num_subs)]
-        ready_events = [trio.Event() for _ in range(num_subs)]
+            received = [[] for _ in range(num_subs)]
+            ready_events = [trio.Event() for _ in range(num_subs)]
 
-        async def recv_all(idx, sub):
-            ready_events[idx].set()
-            for _ in range(num_messages):
-                msg = await sub.arecv()
-                received[idx].append(msg)
+            async def recv_all(idx, sub):
+                ready_events[idx].set()
+                for _ in range(num_messages):
+                    msg = await sub.arecv()
+                    received[idx].append(msg)
 
-        async def sender():
-            for ev in ready_events:
-                await ev.wait()
-            # Give subscribers a checkpoint to reach arecv()
-            await trio.lowlevel.checkpoint()
-            for i in range(num_messages):
-                await pub.asend(f"msg:{i}".encode())
+            async def sender():
+                for ev in ready_events:
+                    await ev.wait()
+                # Give subscribers a checkpoint to reach arecv()
+                await trio.lowlevel.checkpoint()
+                for i in range(num_messages):
+                    await pub.asend(f"msg:{i}".encode())
 
-        async with trio.open_nursery() as nursery:
-            for idx, sub in enumerate(subs):
-                nursery.start_soon(recv_all, idx, sub)
-            nursery.start_soon(sender)
-
-        for sub in subs:
-            sub.close()
+            async with trio.open_nursery() as nursery:
+                for idx, sub in enumerate(subs):
+                    nursery.start_soon(recv_all, idx, sub)
+                nursery.start_soon(sender)
+        finally:
+            for sub in subs:
+                sub.close()
 
     # Verify all subscribers received all messages
     for idx in range(num_subs):
@@ -80,12 +85,21 @@ async def test_pubsub_topic_filtering_trio():
     addr = random_addr()
     num_per_topic = 10
 
-    with pynng.Pub0(listen=addr) as pub:
-        sub_even = pynng.Sub0(dial=addr, recv_timeout=MEDIUM_TIMEOUT)
-        sub_even.subscribe(b"even:")
-        sub_odd = pynng.Sub0(dial=addr, recv_timeout=MEDIUM_TIMEOUT)
-        sub_odd.subscribe(b"odd:")
-
+    with (
+        pynng.Pub0(listen=addr, send_buffer_size=128) as pub,
+        pynng.Sub0(
+            dial=addr,
+            topics=b"even:",
+            recv_timeout=MEDIUM_TIMEOUT,
+            recv_buffer_size=128,
+        ) as sub_even,
+        pynng.Sub0(
+            dial=addr,
+            topics=b"odd:",
+            recv_timeout=MEDIUM_TIMEOUT,
+            recv_buffer_size=128,
+        ) as sub_odd,
+    ):
         wait_pipe_len(pub, 2)
         wait_pipe_len(sub_even, 1)
         wait_pipe_len(sub_odd, 1)
@@ -119,9 +133,6 @@ async def test_pubsub_topic_filtering_trio():
             nursery.start_soon(recv_even)
             nursery.start_soon(recv_odd)
             nursery.start_soon(sender)
-
-        sub_even.close()
-        sub_odd.close()
 
     expected_even = sorted(b"even:" + str(i).encode() for i in range(0, num_per_topic * 2, 2))
     expected_odd = sorted(b"odd:" + str(i).encode() for i in range(1, num_per_topic * 2, 2))
