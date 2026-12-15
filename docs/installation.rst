@@ -16,6 +16,8 @@ From source (development)
    git clone https://github.com/codypiersall/pynng
    cd pynng
    uv pip install -e '.[dev]'
+   # Add ,codegen to install headerkit for regenerating _nng_cdef.py/.pyi stubs:
+   uv pip install -e '.[dev,codegen]'
 
 Build Requirements
 ------------------
@@ -25,7 +27,8 @@ pynng uses `scikit-build-core <https://scikit-build-core.readthedocs.io>`_ and
 pre-generated CFFI declarations in ``pynng/_nng_cdef.py`` and only require a C
 compiler and CMake/Ninja. Regenerating the CFFI declarations or ``.pyi`` stubs
 from NNG's C headers (``PYNNG_USE_CACHED_CDEF=0``) additionally requires
-`headerkit <https://github.com/axiomantic/headerkit>`_ and ``libclang``.
+`headerkit <https://github.com/axiomantic/headerkit>`_ (via the optional
+``codegen`` extra) and ``libclang``.
 
 On Ubuntu/Debian:
 
