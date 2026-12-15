@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Synchronize `r->done` read under `r->mtx` in `pynng_sync_recv_free()` (`src/aio_engine.h`), unlocking `r->mtx` before `nng_aio_cancel()` and `nng_aio_wait()` so `_pynng_sync_recv_complete()` cannot deadlock
+
 ## [1.0.0b4] - 2026-11-13
 
 ### Added
