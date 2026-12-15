@@ -358,10 +358,14 @@ static void _pynng_sync_recv_complete(void *arg) {
 
 void pynng_sync_recv_free(pynng_sync_recv_t *r) {
     if (!r) return;
-    /* nng_aio_free() waits for a running callback to return, and the
-       callback still holds the mutex after it sets done. */
     if (r->aio) {
-        if (!r->done) {
+        /* Read r->done under r->mtx, then unlock before nng_aio_wait() so
+           _pynng_sync_recv_complete() cannot deadlock acquiring r->mtx.
+           nng_aio_free() waits for any running callback to finish returning. */
+        nng_mtx_lock(r->mtx);
+        int done = r->done;
+        nng_mtx_unlock(r->mtx);
+        if (!done) {
             nng_aio_cancel(r->aio);
             nng_aio_wait(r->aio);
         }
