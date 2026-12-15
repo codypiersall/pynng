@@ -26,6 +26,9 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+_ERROR_BACKOFF_INITIAL = 0.01
+_ERROR_BACKOFF_MAX = 0.5
+
 _RequestSelfT = TypeVar("_RequestSelfT", bound="Request")
 _ServiceSelfT = TypeVar("_ServiceSelfT", bound="Rep0Service")
 
@@ -382,9 +385,11 @@ class Rep0Service(AsyncIterator[Request]):
         """Receive loop for a single context under asyncio."""
         assert self._queue is not None
         loop = asyncio.get_running_loop()
+        backoff = _ERROR_BACKOFF_INITIAL
         while self._running:
             try:
                 data = await ctx.arecv()
+                backoff = _ERROR_BACKOFF_INITIAL
                 if not self._running:
                     break
                 replied_event = asyncio.Event()
@@ -396,11 +401,14 @@ class Rep0Service(AsyncIterator[Request]):
             except Closed:
                 break
             except Timeout:
+                backoff = _ERROR_BACKOFF_INITIAL
                 continue
             except Exception:
                 if not self._running:
                     break
                 logger.exception("Error in Rep0Service worker")
+                await asyncio.sleep(backoff)
+                backoff = min(backoff * 2, _ERROR_BACKOFF_MAX)
 
     async def _start_trio(self) -> None:
         import trio
@@ -426,9 +434,11 @@ class Rep0Service(AsyncIterator[Request]):
 
         assert self._trio_send_channel is not None
         trio_tok: _TrioTokenLike = trio.lowlevel.current_trio_token()
+        backoff = _ERROR_BACKOFF_INITIAL
         while self._running:
             try:
                 data = await ctx.arecv()
+                backoff = _ERROR_BACKOFF_INITIAL
                 if not self._running:
                     break
                 replied_event: _EventLike = trio.Event()
@@ -444,11 +454,14 @@ class Rep0Service(AsyncIterator[Request]):
             except Closed:
                 break
             except Timeout:
+                backoff = _ERROR_BACKOFF_INITIAL
                 continue
             except Exception:
                 if not self._running:
                     break
                 logger.exception("Error in Rep0Service worker")
+                await trio.sleep(backoff)
+                backoff = min(backoff * 2, _ERROR_BACKOFF_MAX)
 
     async def __aexit__(
         self,
@@ -538,6 +551,7 @@ class Rep0Service(AsyncIterator[Request]):
             assert self._queue is not None
             item = await self._queue.get()
             if item is self._sentinel:
+                self._queue.put_nowait(self._sentinel)
                 raise StopAsyncIteration
             assert isinstance(item, Request)
             item._replied = False

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Re-queue the shutdown sentinel in `Rep0Service.__anext__()` (`pynng/service.py`) and `PipeEventStream.__anext__()` (`pynng/_base.py`) under asyncio so repeated `__anext__()` calls and multiple concurrent consumers all raise `StopAsyncIteration` without hanging, and apply bounded exponential backoff (`0.01`s to `0.5`s, resetting on `arecv()` or `Timeout`) on unexpected exceptions in `Rep0Service` asyncio and Trio workers
+
 ## [1.0.0b4] - 2026-11-13
 
 ### Added

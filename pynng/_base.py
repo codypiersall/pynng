@@ -698,6 +698,7 @@ class PipeEventStream(Generic[_PipeT, _PipeEventT]):
         if self._backend == "asyncio":
             item = await self._queue.get()
             if item is _SENTINEL:
+                self._queue.put_nowait(_SENTINEL)
                 raise StopAsyncIteration
             assert isinstance(item, PipeEvent)
             return cast("_PipeEventT", item)
