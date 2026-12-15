@@ -11,9 +11,7 @@
 Ergonomic bindings for [nanomsg next generation] \(nng), in Python.
 pynng provides a nice interface on top of the full power of nng.  nng, and
 therefore pynng, make it easy to communicate between processes on a single
-computer or computers across a network.  This library is compatible with Python
-3.10+ (Python 3.10 is deprecated following its October 2026 EOL; Python 3.11+
-is recommended).  nng is the [rewriting](https://nanomsg.github.io/nng/RATIONALE.html) of
+computer or computers across a network.  nng is the [rewriting](https://nanomsg.github.io/nng/RATIONALE.html) of
 [Nanomsg](https://nanomsg.org/), which is the spiritual successor to [ZeroMQ](http://zeromq.org/).
 
 Goals
