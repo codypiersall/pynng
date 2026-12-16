@@ -148,6 +148,7 @@ Documentation
 -------------
 
 Full documentation is available at [pynng.readthedocs.io](https://pynng.readthedocs.io/).
+If you are upgrading from 0.x, see the [0.x to 1.0 Migration Guide](https://pynng.readthedocs.io/en/latest/migration.html).
 
 Troubleshooting
 ---------------
