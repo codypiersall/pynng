@@ -54,13 +54,11 @@ Sockets and contexts can now be used as async context managers:
     with pynng.Pair0(listen=address) as s:
         await s.asend(b"hello")
 
-On ``Socket``, ``Context``, ``Dialer``, and ``Listener``, ``async with``
-delegates directly to synchronous ``close()`` (because NNG's close is
-non-blocking), so its runtime behavior is identical to ``with``. Its main
-value is compatibility with ``contextlib.AsyncExitStack`` /
-``AbstractAsyncContextManager`` and letting you share a single ``async with``
-block with truly asynchronous resources such as :class:`~pynng.Rep0Service` or
-Trio nurseries.
+Both ``with`` and ``async with`` call ``close()`` on exit (which delegates to
+NNG's non-blocking close, so neither blocks the event loop); ``async with`` is
+a convenience so you can combine sockets with async resources (such as
+``trio.open_nursery()`` or :class:`~pynng.Rep0Service`) in a single
+``async with`` statement.
 
 ``async for`` (Message Iteration)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
