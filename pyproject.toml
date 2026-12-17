@@ -51,7 +51,7 @@ dev = [
     "trio>=0.22.0",
     "types-cffi>=1.16.0",
 ]
-codegen = ["headerkit~=0.51.0 ; python_version >= '3.11'"]
+codegen = ["headerkit~=0.42.2 ; python_version >= '3.11'"]
 docs = ["sphinx", "sphinx-rtd-theme", "sphinxcontrib-trio"]
 
 [project.urls]
