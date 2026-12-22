@@ -42,7 +42,7 @@ pynng 1.0 adds first-class async support patterns that were not available in
 ``async with`` (Context Manager)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Sockets and contexts can now be used as async context managers:
+Sockets, contexts, dialers, and listeners can now be used as async context managers:
 
 .. code-block:: python
 
@@ -54,9 +54,9 @@ Sockets and contexts can now be used as async context managers:
     with pynng.Pair0(listen=address) as s:
         await s.asend(b"hello")
 
-Both ``with`` and ``async with`` call ``close()`` on exit (which delegates to
-NNG's non-blocking close, so neither blocks the event loop); ``async with`` is
-a convenience so you can combine sockets with async resources (such as
+Both ``with`` and ``async with`` call ``close()`` on exit (NNG's close is
+non-blocking, so neither blocks the event loop). ``async with`` is a
+convenience so you can combine sockets with async resources (such as
 ``trio.open_nursery()`` or :class:`~pynng.Rep0Service`) in a single
 ``async with`` statement.
 
@@ -128,40 +128,28 @@ Safety Improvements
 
 Several bug fixes improve safety and error handling:
 
-**Proper error checking in option setters:**
-
-In 0.x, ``_setopt_size`` and ``_setopt_ms`` silently ignored errors from the
-NNG C library. In 1.0, these now call ``check_err()`` and raise
-:class:`~pynng.NNGException` on failure. If you were relying on setting
-invalid option values silently, your code will now raise exceptions.
-
-**Better error messages:**
-
-- ``Message._buffer`` now raises :class:`~pynng.MessageStateError` after a
-  message has been sent, instead of returning ``None`` (which caused
-  confusing ``TypeError`` in downstream code).
-- The error message for write-only options now correctly says "is write-only"
-  instead of the misleading "cannot be set."
-
 **Thread-safe pipes property:**
 
 The :attr:`Socket.pipes <pynng.Socket.pipes>` property is now protected by a
 lock, making it safe to access from multiple threads, including
 free-threaded Python 3.14t/3.15t.
 
-**Fork safety:**
+**Interpreter shutdown guards:**
 
-Calling socket, context, message, or async I/O operations after ``os.fork()``
-now raises ``RuntimeError`` instead of panicking inside NNG's non-fork-safe C
-state.
+``__del__`` methods on :class:`~pynng.Socket`, :class:`~pynng.Context`, and
+:class:`~pynng.TLSConfig` guard against teardown order issues during
+interpreter shutdown.
 
-**Interpreter shutdown & finalization guards:**
+**Blocking ``recv()`` reliability:**
 
-``nng_fini()`` at process exit is disabled by default
-(``nng_fini_at_exit = False``; call :func:`pynng.nng_fini` explicitly when
-needed), and ``__del__`` methods on :class:`~pynng.Socket`,
-:class:`~pynng.Context`, and :class:`~pynng.TLSConfig` guard against teardown
-order issues during interpreter shutdown.
+Blocking ``recv()``, ``recv_msg()``, and ``recv_into()`` keep a single receive
+in flight until completion, timeout, or Ctrl-C instead of canceling and
+restarting every 100 ms.
+
+**Write-only option error message:**
+
+The error message for write-only options now correctly says "is write-only"
+instead of the misleading "cannot be set."
 
 **TLSConfig fixes:**
 
@@ -182,18 +170,24 @@ may require updates:
 pynng 1.0 drops Python < 3.10 and supports Python 3.10–3.15, free-threaded
 CPython (3.14t/3.15t), and PyPy 3.11.
 
-**Forked child processes raise ``RuntimeError``:**
+**Using pynng after ``os.fork()`` raises ``RuntimeError``:**
 
-NNG is not fork-safe. Inherited sockets, contexts, messages, or async I/O
-operations accessed in a ``fork()`` child process now raise ``RuntimeError``
-instead of triggering a C panic. Use ``multiprocessing.set_start_method("spawn")``
-if spawning child processes.
+NNG starts global C background threads and mutexes that cannot survive a
+``fork()`` without ``exec()``. Once NNG has been initialized in the parent
+(on the first ``Socket``, ``Context``, ``TLSConfig``, or ``device()`` call
+in ``pynng``, or on ``import pynng.v2``), any ``pynng`` call in a forked
+child—including creating new sockets—now raises ``RuntimeError`` instead of
+deadlocking or panicking in C. Forking for unrelated work (or before NNG is
+initialized in v1) is unaffected. If child processes use ``pynng`` after
+the parent has initialized NNG, use
+``multiprocessing.set_start_method("spawn")``.
 
 **Option setter errors are no longer silent:**
 
-If your code set options to invalid values and relied on the error being
-silently swallowed, it will now raise :class:`~pynng.NNGException`. Fix by
-ensuring option values are valid.
+In 0.x, ``_setopt_size`` and ``_setopt_ms`` silently ignored errors from the
+NNG C library. In 1.0, they call ``check_err()`` and raise
+:class:`~pynng.NNGException` on failure. Fix any code that passed invalid
+option values.
 
 **Message buffer access after send:**
 
@@ -202,14 +196,12 @@ Accessing ``Message._buffer`` after a message has been sent now raises
 code was checking for ``None`` as a sentinel, update it to catch
 ``MessageStateError`` instead (or avoid accessing the message after sending).
 
-**Synchronous ``recv()`` and ``Surveyor0`` state checks:**
+**``Surveyor0`` active-survey state checks:**
 
-Blocking ``recv()`` / ``recv_msg()`` / ``recv_into()`` keep a single receive
-in flight until completion, timeout, or Ctrl-C instead of canceling and
-restarting every 100 ms. In addition, :class:`~pynng.Surveyor0` now tracks active
-surveys and raises :class:`~pynng.BadState` if ``recv()`` or ``arecv()`` is
-called without an active survey (or :class:`~pynng.Timeout` once after
-``survey_time`` expires, then :class:`~pynng.BadState`).
+:class:`~pynng.Surveyor0` now tracks active surveys and raises
+:class:`~pynng.BadState` if ``recv()`` or ``arecv()`` is called without an
+active survey (or :class:`~pynng.Timeout` once after ``survey_time`` expires,
+then :class:`~pynng.BadState`).
 
 **``nng_fini()`` at exit disabled by default:**
 
@@ -247,17 +239,15 @@ New Features Summary
 - Runtime statistics helpers (:func:`~pynng.stats`, :func:`~pynng.socket_stats`,
   :meth:`~pynng.Socket.stat`)
 - Abstract socket transport (``abstract://``) for Linux
-- Improved TLS configuration with proper ``AUTH_MODE_NONE`` handling
-- Better error messages throughout
-- Thread-safe :attr:`~pynng.Socket.pipes` property
 
 Upgrade Checklist
 -----------------
 
 1. **Check Python version:** Ensure your environment runs Python >= 3.10.
-2. **Install:** ``pip install pynng>=1.0`` works as before.
-3. **Check ``multiprocessing`` start method:** If you use ``multiprocessing``
-   with ``fork``, switch to ``spawn`` before creating or sharing sockets.
+2. **Install:** ``pip install "pynng>=1.0"`` works as before.
+3. **Check ``multiprocessing`` start method:** If child processes use
+   ``pynng`` after NNG is initialized in the parent, switch from ``fork``
+   to ``spawn`` (``multiprocessing.set_start_method("spawn")``).
 4. **Test your code:** Run your test suite. Most code will work without
    changes.
 5. **Check for silent option errors:** If you see new
