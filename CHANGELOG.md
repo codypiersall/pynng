@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+> Upgrading from 0.x? See the [0.x to 1.0 Migration Guide](https://pynng.readthedocs.io/en/latest/migration.html).
+
 ### Fixed
 - Re-queue the shutdown sentinel in `Rep0Service.__anext__()` (`pynng/service.py`) and `PipeEventStream.__anext__()` (`pynng/_base.py`) under asyncio so repeated `__anext__()` calls and multiple concurrent consumers all raise `StopAsyncIteration` without hanging, and apply bounded exponential backoff (`0.01`s to `0.5`s, resetting on `arecv()` or `Timeout`) on unexpected exceptions in `Rep0Service` asyncio and Trio workers
 - Synchronize `r->done` read under `r->mtx` in `pynng_sync_recv_free()` (`src/aio_engine.h`), unlocking `r->mtx` before `nng_aio_cancel()` and `nng_aio_wait()` so `_pynng_sync_recv_complete()` cannot deadlock
